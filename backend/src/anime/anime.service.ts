@@ -1,73 +1,24 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { Anime } from './entities/anime.entity.js';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateAnimeDto } from './dto/create-anime.dto.js';
 import { UpdateAnimeDto } from './dto/update-anime.dto.js';
+import { seedAnime } from './anime.seed.js';
 
 @Injectable()
 export class AnimeService {
-  private animeList: Anime[] = [
-    {
-      id: 1,
-      judul: 'One Piece',
-      tipe: 'TV',
-      episode: '1000+',
-      status: 'Sedang Tayang (Ongoing)',
-      studio: 'Toei Animation',
-      genre: 'Action, Adventure, Fantasy',
-      skor: 8.92,
-      sinopsis:
-        'Gol D. Roger dikenal sebagai "Raja Bajak Laut", bajak laut terkuat dan paling terkenal yang pernah berlayar di Grand Line. Monkey D. Luffy, seorang bocah 17 tahun, bertekad untuk menemukan harta karun tersebut dan menjadi Raja Bajak Laut berikutnya.',
-      gambar: '/OnePiece.webp',
-    },
-    {
-      id: 2,
-      judul: 'Attack on Titan',
-      tipe: 'TV',
-      episode: '25 (Season 1)',
-      status: 'Selesai Tayang (Finished Airing)',
-      studio: 'Wit Studio',
-      genre: 'Action, Dark Fantasy, Drama',
-      skor: 8.54,
-      sinopsis:
-        'Berabad-abad yang lalu, umat manusia dibantai hingga hampir punah oleh makhluk mengerikan yang disebut Titan, memaksa manusia untuk bersembunyi di balik tembok raksasa. Eren Yeager bersumpah untuk menghabisi setiap Titan demi membalas dendam ibunya.',
-      gambar: '/attackontitan.webp',
-    },
-    {
-      id: 3,
-      judul: 'Jujutsu Kaisen',
-      tipe: 'TV',
-      episode: '24',
-      status: 'Selesai Tayang (Finished Airing)',
-      studio: 'MAPPA',
-      genre: 'Action, Dark Fantasy, Supernatural',
-      skor: 8.61,
-      sinopsis:
-        'Yuji Itadori menelan benda terkutuk yang sangat kuat (jari Ryomen Sukuna) untuk menyelamatkan teman-temannya. Ia kemudian bergabung dengan organisasi rahasia Penyihir Jujutsu untuk membasmi kutukan.',
-      gambar: '/jujutsukaisen.webp',
-    },
-    {
-      id: 4,
-      judul: 'Naruto',
-      tipe: 'TV',
-      episode: '220',
-      status: 'Selesai Tayang (Finished Airing)',
-      studio: 'Pierrot',
-      genre: 'Action, Adventure, Fantasy',
-      skor: 8.0,
-      sinopsis:
-        'Naruto Uzumaki, seorang ninja yang hiperaktif dan tidak bisa ditebak, terus-menerus mencari pengakuan dan bermimpi menjadi Hokage, pemimpin desa yang diakui sebagai ninja terkuat.',
-      gambar: '/Naruto.webp',
-    },
-  ];
+  constructor(private readonly prisma: PrismaService) {}
 
   // CREATE: Tambah anime baru
-  create(createAnimeDto: CreateAnimeDto): Anime {
-    
-    const exists = this.animeList.some(
-      (anime) =>
-        anime.judul.trim().toLowerCase() ===
-        createAnimeDto.judul.trim().toLowerCase(),
-    );
+  async create(createAnimeDto: CreateAnimeDto) {
+    const judul = createAnimeDto.judul.trim();
+
+    const exists = await this.prisma.anime.findFirst({
+      where: { judul: { equals: judul, mode: 'insensitive' } },
+    });
 
     if (exists) {
       throw new ConflictException(
@@ -75,41 +26,29 @@ export class AnimeService {
       );
     }
 
-    const nextId =
-      this.animeList.length > 0
-        ? Math.max(...this.animeList.map((a) => a.id)) + 1
-        : 1;
-
-    const newAnime: Anime = {
-      id: nextId,
-      judul: createAnimeDto.judul.trim(),
-      tipe: createAnimeDto.tipe ?? 'TV',
-      episode: createAnimeDto.episode?.trim() || '1',
-      status: createAnimeDto.status || 'Sedang Tayang (Ongoing)',
-      studio: createAnimeDto.studio?.trim() || 'Studio Independen',
-      genre: createAnimeDto.genre?.trim() || 'Action',
-      skor:
-        typeof createAnimeDto.skor === 'number'
-          ? createAnimeDto.skor
-          : 8.0,
-      sinopsis:
-        createAnimeDto.sinopsis?.trim() ||
-        'Belum ada sinopsis untuk anime ini.',
-      gambar: createAnimeDto.gambar || '/OnePiece.webp',
-    };
-
-    this.animeList.unshift(newAnime);
-    return newAnime;
+    return this.prisma.anime.create({
+      data: {
+        judul,
+        tipe: createAnimeDto.tipe,
+        episode: createAnimeDto.episode?.trim(),
+        status: createAnimeDto.status,
+        studio: createAnimeDto.studio?.trim(),
+        genre: createAnimeDto.genre?.trim(),
+        skor: createAnimeDto.skor,
+        sinopsis: createAnimeDto.sinopsis?.trim(),
+        gambar: createAnimeDto.gambar,
+      },
+    });
   }
 
   // READ ALL: Ambil seluruh anime
-  findAll(): Anime[] {
-    return this.animeList;
+  findAll() {
+    return this.prisma.anime.findMany({ orderBy: { id: 'asc' } });
   }
 
   // READ ONE: Ambil satu anime berdasarkan ID
-  findOne(id: number): Anime {
-    const anime = this.animeList.find((item) => item.id === id);
+  async findOne(id: number) {
+    const anime = await this.prisma.anime.findUnique({ where: { id } });
 
     if (!anime) {
       throw new NotFoundException(
@@ -121,22 +60,24 @@ export class AnimeService {
   }
 
   // UPDATE: Memperbarui data anime (PATCH)
-  update(id: number, updateAnimeDto: UpdateAnimeDto): Anime {
-    const index = this.animeList.findIndex((item) => item.id === id);
+  async update(id: number, updateAnimeDto: UpdateAnimeDto) {
+    const currentAnime = await this.prisma.anime.findUnique({ where: { id } });
 
-    if (index === -1) {
+    if (!currentAnime) {
       throw new NotFoundException(
         `Gagal memperbarui: Anime dengan ID ${id} tidak ditemukan.`,
       );
     }
 
-    if (updateAnimeDto.judul) {
-      const duplicate = this.animeList.some(
-        (item) =>
-          item.id !== id &&
-          item.judul.trim().toLowerCase() ===
-            updateAnimeDto.judul!.trim().toLowerCase(),
-      );
+    const judul = updateAnimeDto.judul?.trim();
+
+    if (judul) {
+      const duplicate = await this.prisma.anime.findFirst({
+        where: {
+          id: { not: id },
+          judul: { equals: judul, mode: 'insensitive' },
+        },
+      });
 
       if (duplicate) {
         throw new ConflictException(
@@ -145,93 +86,71 @@ export class AnimeService {
       }
     }
 
-    const currentAnime = this.animeList[index];
-    const updatedAnime: Anime = {
-      ...currentAnime,
-      ...updateAnimeDto,
-      skor:
-        updateAnimeDto.skor !== undefined
-          ? Number(updateAnimeDto.skor)
-          : currentAnime.skor,
-    };
-
-    this.animeList[index] = updatedAnime;
-    return updatedAnime;
+    return this.prisma.anime.update({
+      where: { id },
+      data: {
+        judul,
+        tipe: updateAnimeDto.tipe,
+        episode: updateAnimeDto.episode?.trim(),
+        status: updateAnimeDto.status,
+        studio: updateAnimeDto.studio?.trim(),
+        genre: updateAnimeDto.genre?.trim(),
+        skor: updateAnimeDto.skor,
+        sinopsis: updateAnimeDto.sinopsis?.trim(),
+        gambar: updateAnimeDto.gambar,
+      },
+    });
   }
 
   // DELETE: Menghapus anime berdasarkan ID
-  remove(id: number): { message: string; deletedId: number } {
-    const index = this.animeList.findIndex((item) => item.id === id);
+  async remove(id: number) {
+    const anime = await this.prisma.anime.findUnique({ where: { id } });
 
-    if (index === -1) {
+    if (!anime) {
       throw new NotFoundException(
         `Gagal menghapus: Anime dengan ID ${id} tidak ditemukan.`,
       );
     }
 
-    const deletedAnime = this.animeList.splice(index, 1)[0];
+    await this.prisma.anime.delete({ where: { id } });
+
     return {
-      message: `Anime "${deletedAnime.judul}" (ID: ${id}) berhasil dihapus.`,
+      message: `Anime "${anime.judul}" (ID: ${id}) berhasil dihapus.`,
       deletedId: id,
     };
   }
 
   // RESET: Pulihkan data sampel awal (opsional pembantu frontend)
-  reset(): Anime[] {
-    this.animeList = [
-      {
-        id: 1,
-        judul: 'One Piece',
-        tipe: 'TV',
-        episode: '1000+',
-        status: 'Sedang Tayang (Ongoing)',
-        studio: 'Toei Animation',
-        genre: 'Action, Adventure, Fantasy',
-        skor: 8.92,
-        sinopsis:
-          'Gol D. Roger dikenal sebagai "Raja Bajak Laut", bajak laut terkuat dan paling terkenal yang pernah berlayar di Grand Line. Monkey D. Luffy, seorang bocah 17 tahun, bertekad untuk menemukan harta karun tersebut dan menjadi Raja Bajak Laut berikutnya.',
-        gambar: '/OnePiece.webp',
-      },
-      {
-        id: 2,
-        judul: 'Attack on Titan',
-        tipe: 'TV',
-        episode: '25 (Season 1)',
-        status: 'Selesai Tayang (Finished Airing)',
-        studio: 'Wit Studio',
-        genre: 'Action, Dark Fantasy, Drama',
-        skor: 8.54,
-        sinopsis:
-          'Berabad-abad yang lalu, umat manusia dibantai hingga hampir punah oleh makhluk mengerikan yang disebut Titan, memaksa manusia untuk bersembunyi di balik tembok raksasa. Eren Yeager bersumpah untuk menghabisi setiap Titan demi membalas dendam ibunya.',
-        gambar: '/attackontitan.webp',
-      },
-      {
-        id: 3,
-        judul: 'Jujutsu Kaisen',
-        tipe: 'TV',
-        episode: '24',
-        status: 'Selesai Tayang (Finished Airing)',
-        studio: 'MAPPA',
-        genre: 'Action, Dark Fantasy, Supernatural',
-        skor: 8.61,
-        sinopsis:
-          'Yuji Itadori menelan benda terkutuk yang sangat kuat (jari Ryomen Sukuna) untuk menyelamatkan teman-temannya. Ia kemudian bergabung dengan organisasi rahasia Penyihir Jujutsu untuk membasmi kutukan.',
-        gambar: '/jujutsukaisen.webp',
-      },
-      {
-        id: 4,
-        judul: 'Naruto',
-        tipe: 'TV',
-        episode: '220',
-        status: 'Selesai Tayang (Finished Airing)',
-        studio: 'Pierrot',
-        genre: 'Action, Adventure, Fantasy',
-        skor: 8.0,
-        sinopsis:
-          'Naruto Uzumaki, seorang ninja yang hiperaktif dan tidak bisa ditebak, terus-menerus mencari pengakuan dan bermimpi menjadi Hokage, pemimpin desa yang diakui sebagai ninja terkuat.',
-        gambar: '/Naruto.webp',
-      },
-    ];
-    return this.animeList;
+  async reset() {
+    await this.prisma.$transaction([
+      this.prisma.anime.deleteMany(),
+      this.prisma.anime.createMany({ data: seedAnime }),
+    ]);
+
+    return this.prisma.anime.findMany({ orderBy: { id: 'asc' } });
+  }
+
+  // STATISTIK: Total anime, rata-rata skor, dan jumlah per tipe (query lanjutan)
+  async stats() {
+    const [total, agregat, perTipe] = await Promise.all([
+      this.prisma.anime.count(),
+      this.prisma.anime.aggregate({ _avg: { skor: true } }),
+      this.prisma.anime.groupBy({
+        by: ['tipe'],
+        _count: { _all: true },
+        orderBy: { tipe: 'asc' },
+      }),
+    ]);
+
+    const rataRata = agregat._avg.skor;
+
+    return {
+      total,
+      rataRataSkor: rataRata === null ? 0 : Number(rataRata.toFixed(2)),
+      perTipe: perTipe.map((item) => ({
+        tipe: item.tipe,
+        jumlah: item._count._all,
+      })),
+    };
   }
 }

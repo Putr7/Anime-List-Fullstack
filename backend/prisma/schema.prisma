@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Anime {
+  id       Int    @id @default(autoincrement())
+  judul    String @unique
+  tipe     String @default("TV")
+  episode  String @default("1")
+  status   String @default("Sedang Tayang (Ongoing)")
+  studio   String @default("Studio Independen")
+  genre    String @default("Action")
+  skor     Float  @default(8)
+  sinopsis String @default("Belum ada sinopsis untuk anime ini.")
+  gambar   String @default("/OnePiece.webp")
+
+  @@map("anime")
+}

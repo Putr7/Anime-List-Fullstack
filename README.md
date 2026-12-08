@@ -1,28 +1,10 @@
-# Dashboard Anime 
-**Tugas Perkuliahan: BAB 9 - NestJS Dasar + Struktur MVC**
+# Dashboard Anime
 
-Aplikasi manajemen katalog anime berbasis arsitektur **MVC (Model-View-Controller)** dengan backend **NestJS** dan frontend **React + Vite**. Aplikasi ini mengelola data anime secara dinamis dengan fitur CRUD (Create, Read, Update, Delete), validasi data menggunakan DTO, penanganan exception, dan integrasi frontend-backend secara real-time.
+**Tugas Perkuliahan: BAB 10 - Implementasi REST API + PostgreSQL + ORM (Prisma)**
 
----
+Aplikasi manajemen katalog anime dengan backend **NestJS** dan frontend **React + Vite**. Data anime disimpan di database **PostgreSQL** melalui **Prisma ORM**.
 
-## Daftar Endpoint API (RESTful)
-
-| Method | Endpoint | Deskripsi | HTTP Status |
-|:---|:---|:---|:---|
-| **GET** | `/anime` | Mengambil seluruh koleksi data anime | `200 OK` |
-| **GET** | `/anime/:id` | Mengambil detail 1 anime berdasarkan ID | `200 OK` / `404 Not Found` |
-| **POST** | `/anime` | Menambahkan data anime baru | `201 Created` / `400` / `409` |
-| **PATCH** | `/anime/:id` | Memperbarui sebagian properti anime | `200 OK` / `404 Not Found` |
-| **DELETE** | `/anime/:id` | Menghapus anime berdasarkan ID | `200 OK` / `404 Not Found` |
-| **POST** | `/anime/reset` | Memulihkan data sampel awal | `201 Created` |
-
----
-
-## Pengujian Endpoint & Aplikasi
-
-Berikut adalah dokumentasi hasil pengujian setiap tahapan. Seluruh gambar tersimpan pada folder `docs/screenshots/`:
-
-### A. Backend 
+screenshot tersimpan pada folder `docs/screenshots/`:
 
 #### 1. GET /anime (Ambil Semua Data)
 ![GET Anime](docs/screenshots/01-get-anime.png)
@@ -47,9 +29,6 @@ Berikut adalah dokumentasi hasil pengujian setiap tahapan. Seluruh gambar tersim
 
 #### 8. DELETE /anime/:id (Hapus Anime)
 ![Hapus Anime](docs/screenshots/08-hapus-anime.png)
-
-
-### B. Tampilan Aplikasi
 
 #### 9. Tampilan Dashboard Utama
 ![Dashboard Utama](docs/screenshots/09-dashboard.png)

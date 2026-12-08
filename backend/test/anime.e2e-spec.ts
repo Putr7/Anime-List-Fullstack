@@ -4,8 +4,12 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
+// Tes ini menggunakan database pada DATABASE_URL dan mengosongkannya
+// lewat POST /anime/reset sebelum dijalankan.
 describe('AnimeController (e2e)', () => {
   let app: INestApplication<App>;
+  let onePieceId: number;
+  let narutoId: number;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -21,9 +25,21 @@ describe('AnimeController (e2e)', () => {
       }),
     );
     await app.init();
+
+    // Mulai dari data sampel yang sama setiap kali tes dijalankan.
+    await request(app.getHttpServer()).post('/anime/reset').expect(201);
+
+    const res = await request(app.getHttpServer()).get('/anime').expect(200);
+    onePieceId = res.body.find(
+      (anime: { judul: string; id: number }) => anime.judul === 'One Piece',
+    ).id;
+    narutoId = res.body.find(
+      (anime: { judul: string; id: number }) => anime.judul === 'Naruto',
+    ).id;
   });
 
   afterAll(async () => {
+    await request(app.getHttpServer()).post('/anime/reset').expect(201);
     await app.close();
   });
 
@@ -33,9 +49,11 @@ describe('AnimeController (e2e)', () => {
     expect(res.body.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('2. GET /anime/1 - Mengambil detail anime dengan ID 1', async () => {
-    const res = await request(app.getHttpServer()).get('/anime/1').expect(200);
-    expect(res.body).toHaveProperty('id', 1);
+  it('2. GET /anime/:id - Mengambil detail anime One Piece', async () => {
+    const res = await request(app.getHttpServer())
+      .get(`/anime/${onePieceId}`)
+      .expect(200);
+    expect(res.body).toHaveProperty('id', onePieceId);
     expect(res.body).toHaveProperty('judul', 'One Piece');
   });
 
@@ -98,14 +116,14 @@ describe('AnimeController (e2e)', () => {
     expect(Array.isArray(res.body.message)).toBe(true);
   });
 
-  it('7. PATCH /anime/1 - Berhasil memperbarui data anime', async () => {
+  it('7. PATCH /anime/:id - Berhasil memperbarui data anime', async () => {
     const updatePayload = {
       episode: '1120+',
       skor: 9.2,
     };
 
     const res = await request(app.getHttpServer())
-      .patch('/anime/1')
+      .patch(`/anime/${onePieceId}`)
       .send(updatePayload)
       .expect(200);
 
@@ -122,13 +140,21 @@ describe('AnimeController (e2e)', () => {
     expect(res.body.message).toContain('tidak ditemukan');
   });
 
-  it('9. DELETE /anime/4 - Berhasil menghapus anime', async () => {
-    const res = await request(app.getHttpServer()).delete('/anime/4').expect(200);
-    expect(res.body).toHaveProperty('deletedId', 4);
+  it('9. DELETE /anime/:id - Berhasil menghapus anime', async () => {
+    const res = await request(app.getHttpServer())
+      .delete(`/anime/${narutoId}`)
+      .expect(200);
+    expect(res.body).toHaveProperty('deletedId', narutoId);
   });
 
   it('10. DELETE /anime/999 - Skenario NotFoundException saat delete', async () => {
     const res = await request(app.getHttpServer()).delete('/anime/999').expect(404);
     expect(res.body.message).toContain('tidak ditemukan');
+  });
+
+  it('11. GET /anime/stats - Statistik katalog dari database', async () => {
+    const res = await request(app.getHttpServer()).get('/anime/stats').expect(200);
+    expect(res.body).toHaveProperty('total');
+    expect(Array.isArray(res.body.perTipe)).toBe(true);
   });
 });

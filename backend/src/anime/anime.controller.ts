@@ -30,6 +30,11 @@ export class AnimeController {
     return this.animeService.findAll();
   }
 
+  @Get('stats')
+  getStats() {
+    return this.animeService.stats();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.animeService.findOne(id);
