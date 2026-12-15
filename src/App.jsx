@@ -3,9 +3,11 @@ import Header from './components/Header';
 import AnimeSummary from './components/AnimeSummary';
 import AnimeForm from './components/AnimeForm';
 import AnimeList from './components/AnimeList';
+import AuthForm from './components/AuthForm';
 import './App.css';
 
 const API_BASE_URL = 'http://localhost:3000/anime';
+const AUTH_BASE_URL = 'http://localhost:3000/auth';
 
 function App() {
   const [animeList, setAnimeList] = useState([]);
@@ -13,6 +15,8 @@ function App() {
   const [apiError, setApiError] = useState(null);
   const [editingAnime, setEditingAnime] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [username, setUsername] = useState(() => localStorage.getItem('username') || '');
 
   // 1. GET: Ambil seluruh data anime dari backend NestJS
   useEffect(() => {
@@ -51,12 +55,64 @@ function App() {
     setReloadCount((c) => c + 1);
   };
 
+  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
+  // AUTH: Login dan registrasi
+  const handleLogin = async (credentials) => {
+    const response = await fetch(`${AUTH_BASE_URL}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data.message)
+        ? data.message.join(', ')
+        : data.message || 'Login gagal.';
+      throw new Error(errorMessage);
+    }
+
+    localStorage.setItem('token', data.accessToken);
+    localStorage.setItem('username', credentials.username);
+    setToken(data.accessToken);
+    setUsername(credentials.username);
+  };
+
+  const handleRegister = async (credentials) => {
+    const response = await fetch(`${AUTH_BASE_URL}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data.message)
+        ? data.message.join(', ')
+        : data.message || 'Registrasi gagal.';
+      throw new Error(errorMessage);
+    }
+
+    await handleLogin(credentials);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    setToken(null);
+    setUsername('');
+  };
+
   // 2. POST: Tambah anime baru ke backend NestJS
   const handleAddAnime = async (newAnimePayload) => {
     const response = await fetch(API_BASE_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
       },
       body: JSON.stringify(newAnimePayload),
     });
@@ -79,6 +135,7 @@ function App() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
       },
       body: JSON.stringify(updatePayload),
     });
@@ -103,6 +160,7 @@ function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/${id}`, {
         method: 'DELETE',
+        headers: { ...authHeaders },
       });
 
       if (!response.ok) {
@@ -124,9 +182,11 @@ function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/reset`, {
         method: 'POST',
+        headers: { ...authHeaders },
       });
       if (!response.ok) {
-        throw new Error('Gagal mereset data.');
+        const data = await response.json();
+        throw new Error(data.message || 'Gagal mereset data.');
       }
       const data = await response.json();
       setAnimeList(data);
@@ -161,6 +221,17 @@ function App() {
             Coba Lagi
           </button>
         </div>
+      )}
+
+      {token ? (
+        <div className="api-status-banner">
+          <span>Login sebagai: <strong>{username}</strong></span>
+          <button type="button" className="btn-secondary" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      ) : (
+        <AuthForm onLogin={handleLogin} onRegister={handleRegister} />
       )}
 
       <AnimeSummary animeList={animeList} />

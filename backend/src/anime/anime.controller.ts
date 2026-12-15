@@ -9,8 +9,10 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
 import { AnimeService } from './anime.service.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateAnimeDto } from './dto/create-anime.dto.js';
 import { UpdateAnimeDto } from './dto/update-anime.dto.js';
 
@@ -21,6 +23,7 @@ export class AnimeController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard)
   create(@Body() createAnimeDto: CreateAnimeDto) {
     return this.animeService.create(createAnimeDto);
   }
@@ -41,6 +44,7 @@ export class AnimeController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard)
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateAnimeDto: UpdateAnimeDto,
@@ -49,11 +53,13 @@ export class AnimeController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.animeService.remove(id);
   }
 
   @Post('reset')
+  @UseGuards(JwtAuthGuard)
   reset() {
     return this.animeService.reset();
   }
