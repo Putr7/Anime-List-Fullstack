@@ -6,8 +6,10 @@ import AnimeList from './components/AnimeList';
 import AuthForm from './components/AuthForm';
 import './App.css';
 
-const API_BASE_URL = 'http://localhost:3000/anime';
-const AUTH_BASE_URL = 'http://localhost:3000/auth';
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_BASE_URL = `${BACKEND_URL}/anime`;
+const AUTH_BASE_URL = `${BACKEND_URL}/auth`;
+const AI_BASE_URL = `${BACKEND_URL}/ai`;
 
 function App() {
   const [animeList, setAnimeList] = useState([]);
@@ -104,6 +106,29 @@ function App() {
     localStorage.removeItem('username');
     setToken(null);
     setUsername('');
+  };
+
+  // AI: Minta draf data anime dari backend (hanya mengisi form, belum menyimpan)
+  const handleAiDraft = async (deskripsi) => {
+    const response = await fetch(`${AI_BASE_URL}/anime-draft`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
+      body: JSON.stringify({ deskripsi }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data.message)
+        ? data.message.join(', ')
+        : data.message || 'Gagal meminta draf AI.';
+      throw new Error(errorMessage);
+    }
+
+    return data;
   };
 
   // 2. POST: Tambah anime baru ke backend NestJS
@@ -242,6 +267,7 @@ function App() {
         editingAnime={editingAnime}
         onUpdateAnime={handleUpdateAnime}
         onCancelEdit={handleCancelEdit}
+        onAiDraft={handleAiDraft}
       />
 
       {loading ? (

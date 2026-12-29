@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-function AnimeForm({ onAddAnime, editingAnime, onUpdateAnime, onCancelEdit }) {
+function AnimeForm({ onAddAnime, editingAnime, onUpdateAnime, onCancelEdit, onAiDraft }) {
   const [formData, setFormData] = useState(() => {
     if (editingAnime) {
       return {
@@ -29,6 +29,39 @@ function AnimeForm({ onAddAnime, editingAnime, onUpdateAnime, onCancelEdit }) {
   });
 
   const [error, setError] = useState('');
+  const [aiText, setAiText] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+
+  // AI hanya mengisi form sebagai draf. Data baru tersimpan setelah pengguna menekan tombol simpan.
+  const handleAiFill = async () => {
+    if (!aiText.trim()) {
+      setError('Tulis deskripsi anime terlebih dahulu untuk AI.');
+      return;
+    }
+
+    setAiLoading(true);
+    setError('');
+
+    try {
+      const draft = await onAiDraft(aiText.trim());
+      setFormData((prev) => ({
+        ...prev,
+        judul: draft.judul,
+        tipe: draft.tipe,
+        episode: draft.episode,
+        status: draft.status,
+        studio: draft.studio,
+        genre: draft.genre,
+        skor: String(draft.skor),
+        sinopsis: draft.sinopsis,
+        gambar: draft.gambar,
+      }));
+    } catch (err) {
+      setError(err.message || 'Gagal meminta draf AI.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -93,6 +126,29 @@ function AnimeForm({ onAddAnime, editingAnime, onUpdateAnime, onCancelEdit }) {
             ? `Mengubah data untuk anime: "${editingAnime.judul}"`
             : 'Gunakan form di bawah ini untuk menambahkan entitas anime baru ke katalog backend.'}
         </p>
+      </div>
+
+      <div className="anime-form" style={{ marginBottom: '16px' }}>
+        <div className="form-group form-group-full">
+          <label htmlFor="form-ai">Deskripsi Anime (Isi otomatis dengan AI)</label>
+          <textarea
+            id="form-ai"
+            rows="2"
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            placeholder="Contoh: anime action tentang bajak laut yang mencari harta karun, 1000+ episode, studio Toei Animation"
+          />
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleAiFill}
+            disabled={aiLoading}
+          >
+            {aiLoading ? 'Memproses...' : 'Isi Form dengan AI'}
+          </button>
+        </div>
       </div>
 
       <form className="anime-form" onSubmit={handleSubmit}>
