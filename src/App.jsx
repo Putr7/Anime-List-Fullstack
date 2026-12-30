@@ -41,7 +41,7 @@ function App() {
       .catch((err) => {
         if (active) {
           setApiError(
-            `Koneksi backend gagal: ${err.message}. Pastikan backend NestJS berjalan di port 3000.`
+            `Koneksi backend gagal: ${err.message}. Pastikan backend NestJS sudah berjalan.`
           );
           setLoading(false);
         }
