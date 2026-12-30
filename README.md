@@ -2,6 +2,7 @@
 
 **Tugas Perkuliahan: BAB 10 - Implementasi REST API + PostgreSQL + ORM (Prisma)**
 **Tugas Perkuliahan: Pekan 13 - Integrasi Layanan Kecerdasan Buatan (AI) Berbasis API**
+**Tugas Perkuliahan: Pekan 14 - Deployment Aplikasi Web Full-Stack**
 
 Aplikasi manajemen katalog anime dengan backend **NestJS** dan frontend **React + Vite**. Data anime disimpan di database **PostgreSQL** melalui **Prisma ORM**.
 
@@ -111,3 +112,34 @@ fallback, lalu hanya mengisi form sebagai draf (human-in-the-loop). Dengan begit
 pengalaman pengguna tetap sederhana (satu tombol "Isi Form dengan AI"), tetapi data yang
 masuk database tetap data yang sudah diperiksa pengguna dan lolos validasi yang sama
 dengan input manual.
+
+---
+
+## Tugas 14 - Deployment Aplikasi Web Full-Stack
+
+Aplikasi sudah dideploy ke hosting publik:
+
+- Frontend (Vercel): https://anime-list-putr7.vercel.app/
+- Backend (Vercel Serverless Functions): https://anime-list-backend-delta.vercel.app/
+- Database production (Neon PostgreSQL): branch `production`, database `neondb` (region Singapore)
+
+### Konfigurasi Environment Variable
+
+Backend memakai `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `CORS_ORIGIN`, dan `NODE_OPTIONS` (`--experimental-require-module`) yang diatur di project Vercel. Contoh nama variabel ada di `backend/.env.example`.
+
+Frontend memakai `VITE_API_URL` yang diatur di project Vercel dengan nilai URL backend production. Contohnya ada di `.env.example`.
+
+Migrasi production memakai `npm run prisma:deploy` (`prisma migrate deploy`), sedangkan pengembangan lokal tetap memakai `npx prisma migrate dev`.
+
+### Screenshot
+
+Screenshot Tugas 14 ada di `docs/screenshots/tugas14/`:
+
+1. Aplikasi production (frontend, backend, database Neon, dan data hasil fitur AI)
+![Aplikasi Produksi](docs/screenshots/tugas14/aplikasi-produksi.png)
+
+2. Draf AI di halaman production
+![Draf AI](docs/screenshots/tugas14/draf-ai.png)
+
+3. Tab Network: request lintas origin dengan header CORS
+![Network CORS](docs/screenshots/tugas14/network-cors.png)
