@@ -27,3 +27,4 @@ backend/src/generated
 *.sln
 *.sw?
 .neon
+.vercel
